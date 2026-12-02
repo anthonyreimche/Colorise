@@ -5,7 +5,8 @@
 // the display-adjust stage (stage.ts) and the Develop panel (Panel.ts).
 
 import { ColorisePanel } from "./Panel";
-import { EXT_ID, PARAM_KEYS, STAGE_ID, qualified, resetPatch } from "./params";
+import { EXT_ID, EXT_NAME, PARAM_KEYS, STAGE_ID, qualified, resetPatch } from "./params";
+import { PREFERENCES } from "./preferences";
 import { api, initRuntime } from "./runtime";
 import type { SafelightAPI } from "./safelight";
 import { coloriseStage } from "./stage";
@@ -29,7 +30,7 @@ export function activate(host: SafelightAPI): void {
   host.registerProcessingStage(coloriseStage());
   host.registerPanel({
     id: PANEL_ID,
-    title: "Colorise",
+    title: EXT_NAME,
     component: ColorisePanel,
     defaultDock: { module: "develop", direction: "right", order: 7, width: 268 },
     modules: ["develop"],
@@ -37,6 +38,7 @@ export function activate(host: SafelightAPI): void {
     // The same panel edits a mask's tint in the Masking panel's Adjust tab.
     mask: { component: ColorisePanel, owns: PARAM_KEYS.map(qualified) },
   });
+  host.registerSettings(PREFERENCES);
 }
 
 export function deactivate(): void {

@@ -75,6 +75,11 @@ export interface ProcessingStageContribution {
   /** Stage ids this one runs after inside its phase; an id that isn't
    *  registered, or sits in another phase, is ignored (Safelight 3.1.0). */
   after?: string[];
+  /** Uniform key → value at which the stage changes nothing. While every listed
+   *  uniform holds its value the stage is left out of a process version 2 or
+   *  later photo's program; a mask's copy is judged by the mask's values
+   *  (Safelight 3.2.1). */
+  dormantWhen?: Readonly<Record<string, number | number[] | boolean>>;
 }
 
 export interface PanelContribution {
@@ -202,6 +207,25 @@ export interface ColourFieldProps {
   title?: string;
 }
 
+/** One declarative Preferences field; only the kind this extension uses. */
+export interface BooleanSettingsField {
+  key: string;
+  label: string;
+  hint?: string;
+  type: "boolean";
+  default: boolean;
+}
+
+/** The extension's section in Preferences ▸ Extensions; the host renders the
+ *  fields and persists their values per extension. */
+export interface SettingsContribution {
+  /** Without one, core labels the section with the extension's id. */
+  title?: string;
+  fields: BooleanSettingsField[];
+  order?: number;
+  keywords?: string[];
+}
+
 export interface UiKit {
   Button: ComponentType<ButtonProps>;
   Row: ComponentType<RowProps>;
@@ -217,6 +241,12 @@ export interface SafelightAPI {
   registerProcessingStage(c: ProcessingStageContribution): void;
   unregisterProcessingStage(id: string): void;
   registerPanel(c: PanelContribution): void;
+  registerSettings(c: SettingsContribution): void;
+  /** Persisted per-extension values, Preferences' fields among them. */
+  settings: {
+    get<T>(key: string, fallback: T): T;
+    set(key: string, value: unknown): void;
+  };
   components: {
     Slider: ComponentType<SliderProps>;
   };

@@ -38,14 +38,17 @@ function a([e, t, n]) {
 	};
 }
 function o(e) {
+	return e < .04045 ? e / 12.92 : ((e + .055) / 1.055) ** 2.4;
+}
+function s(e) {
 	let n = t(e);
 	return n < .0031308 ? n * 12.92 : 1.055 * n ** (1 / 2.4) - .055;
 }
-var s = [
+var c = [
 	.9642,
 	1,
 	.8249
-], c = [
+], l = [
 	.4360747,
 	.3850649,
 	.1430804,
@@ -56,7 +59,7 @@ var s = [
 	.0971045,
 	.7141733
 ];
-function l(e) {
+function u(e) {
 	let [t, n, r, i, a, o, s, c, l] = e, u = a * l - o * c, d = -(i * l - o * s), f = i * c - a * s, p = t * u + n * d + r * f;
 	return [
 		u / p,
@@ -70,114 +73,177 @@ function l(e) {
 		(t * a - n * i) / p
 	];
 }
-var u = l(c), d = 216 / 24389, f = 24389 / 27, p = Math.cbrt(d), m = "colorise", h = `${m}.lab`, g = [
+var d = u(l), f = 216 / 24389, p = 24389 / 27, m = Math.cbrt(f);
+function h(e) {
+	let n = (e) => e < 0 ? 0 : e > 100 ? 100 : e;
+	return {
+		hue: e.hue >= 0 && e.hue <= 1 ? e.hue : e.hue - Math.floor(e.hue),
+		saturation: t(e.saturation),
+		lightness: n(e.lightness),
+		sourceMix: n(e.sourceMix),
+		opacity: n(e.opacity)
+	};
+}
+//#endregion
+//#region src/params.ts
+var g = "colorise", _ = "Colorise", v = `${g}.lab`, y = [
 	"hue",
 	"saturation",
 	"lightness",
 	"sourceMix",
 	"opacity"
-], _ = (e) => `${h}.${e}`;
-function v(e) {
+], b = (e) => `${v}.${e}`;
+function x(e) {
 	let t = {};
-	for (let n of g) t[_(n)] = e[n];
+	for (let n of y) t[b(n)] = e[n];
 	return t;
 }
-function y(t) {
+function S(t) {
 	let n = { ...e };
-	for (let e of g) {
-		let r = t[_(e)];
+	for (let e of y) {
+		let r = t[b(e)];
 		typeof r == "number" && Number.isFinite(r) && (n[e] = r);
 	}
-	return n;
+	return h(n);
 }
-var b = () => v(e), x = null;
-function S(e) {
-	x = e;
+var C = () => x(e), w = "snapColourField", ee = {
+	title: _,
+	fields: [{
+		key: w,
+		label: "Snap typed and picked colours to the slider steps",
+		hint: "On, a hex or an eyedropper pick sets whole Hue, Saturation and Lightness steps, so the sliders read exactly what renders and the hex may shift slightly. Off, the colour stays exactly as typed or picked.",
+		type: "boolean",
+		default: !1
+	}],
+	keywords: [
+		"hex",
+		"eyedropper",
+		"snap",
+		"colour field"
+	]
+}, T = null;
+function E(e) {
+	T = e;
 }
-function C() {
-	if (!x) throw Error("[colorise] api() called before activate()");
-	return x;
+function D() {
+	if (!T) throw Error("[colorise] api() called before activate()");
+	return T;
 }
-function w(e, t, ...n) {
-	return C().react.createElement(e, t, ...n);
+function O(e, t, ...n) {
+	return D().react.createElement(e, t, ...n);
 }
 //#endregion
 //#region src/Panel.ts
-var T = "linear-gradient(to right, rgb(255,0,0) 0%, rgb(255,255,0) 16.6%, rgb(0,255,0) 32.2%, rgb(0,255,255) 49.8%, rgb(0,0,255) 66.4%, rgb(255,0,255) 83%, rgb(255,0,0) 100%)", E = (e) => `rgb(${e.map((e) => Math.round(e * 255)).join(",")})`;
-function D(e) {
-	return `linear-gradient(to right, rgb(51,51,51), ${E(r(e, 1, .5))})`;
+var k = "linear-gradient(to right, rgb(255,0,0) 0%, rgb(255,255,0) 16.6%, rgb(0,255,0) 32.2%, rgb(0,255,255) 49.8%, rgb(0,0,255) 66.4%, rgb(255,0,255) 83%, rgb(255,0,0) 100%)", A = (e) => `rgb(${e.map((e) => Math.round(e * 255)).join(",")})`;
+function j(e) {
+	return `linear-gradient(to right, rgb(51,51,51), ${A(r(e, 1, .5))})`;
 }
-function O(e, t, n) {
-	let [i, a, s] = r(e / 360, t / 100, n / 100);
+function M(e, t, n) {
+	let [i, a, o] = r(e / 360, t / 100, n / 100);
 	return [
-		o(i),
-		o(a),
-		o(s)
+		s(i),
+		s(a),
+		s(o)
 	];
 }
-function k(e) {
-	let { h: t, s: n } = a(e);
+function N(e, t) {
+	let { h: n, s: r, l: i } = a([
+		o(e[0]),
+		o(e[1]),
+		o(e[2])
+	]);
 	return {
-		hue: t * 360,
-		saturation: n * 100,
-		lightness: 50
+		hue: r > 0 ? n * 360 : t,
+		saturation: r * 100,
+		lightness: i * 100
 	};
 }
-var A = { paramBag: { [_("opacity")]: 0 } };
-function j() {
-	let { Slider: e } = C().components, { ColourField: t, Stack: n } = C().ui, r = C().develop.useParamScope(), i = y(r.getParams()), a = () => y(r.getParams()), o = (e) => r.setParams(v(e)), s = (e) => r.commit(`Colorise ${e}`), c = (t, n, r, i, c, l) => w(e, {
+var P = (e) => (t) => Math.min(e, Math.max(0, Math.round(t)));
+function F(e) {
+	let t = Math.round(e) || 0;
+	return t >= 0 && t <= 360 ? t : t - 360 * Math.floor(t / 360);
+}
+var I = [
+	"hue",
+	"saturation",
+	"lightness"
+], L = (e, t) => I.filter((n) => e[n] !== t[n]), R = (e) => M(e.hue * 360, e.saturation * 100, e.lightness).map((e) => Math.round(Math.min(1, Math.max(0, e)) * 255)).join(",");
+function z(e, t) {
+	let n = L(e, t);
+	return n.length === 1 ? n[0] : "colour";
+}
+var B = { paramBag: { [b("opacity")]: 0 } };
+function V() {
+	let { Slider: e } = D().components, { ColourField: t, Stack: n } = D().ui, r = D().develop.useParamScope(), i = D().react.useRef(null), [a, o] = D().react.useState(null);
+	D().react.useLayoutEffect(() => {
+		a && o(null);
+	}, [a]);
+	let s = S(r.getParams()), c = () => S(r.getParams()), l = (e) => r.setParams(x(e)), u = (e) => r.commit(`Colorise ${e}`), d = (t, n, r, i, a, o, s) => O(e, {
 		key: t,
 		label: t,
-		value: n,
+		value: Math.round(n),
 		min: 0,
 		max: r,
 		step: 1,
 		defaultValue: i,
-		trackBackground: l,
-		onChange: (e) => o(c(a(), e)),
-		onCommit: () => s(t.toLowerCase())
-	}), l = c("Hue", Math.round(i.hue * 360), 360, 0, (e, t) => ({
+		trackBackground: s,
+		onChange: (e) => l(o(c(), a(e))),
+		onCommit: () => u(t.toLowerCase())
+	}), f = P(100), p = d("Hue", s.hue * 360, 360, 0, F, (e, t) => ({
 		...e,
 		hue: t / 360
-	}), T);
-	return w(n, {
-		gap: 2,
-		style: { padding: 8 }
-	}, w(t, {
+	}), k), m = a ?? s, h = O(t, {
 		label: "Colour",
-		hue: Math.round(i.hue * 360),
-		saturation: Math.round(i.saturation * 100),
-		toRgb: (e, t) => O(e, t, a().lightness),
-		fromRgb: k,
-		pick: A,
-		title: "The tint's hue and saturation; the eyedropper takes them from the photo",
-		onChange: ({ hue: e, saturation: t }) => o({
-			...a(),
-			hue: e / 360,
-			...t === void 0 ? {} : { saturation: t / 100 }
-		}),
-		onCommit: () => s("hue")
-	}), l, c("Saturation", Math.round(i.saturation * 100), 100, 50, (e, t) => ({
+		hue: m.hue * 360,
+		saturation: m.saturation * 100,
+		lightness: m.lightness,
+		toRgb: M,
+		fromRgb: (e) => N(e, c().hue * 360),
+		pick: B,
+		title: "The tint; the eyedropper takes it from the photo",
+		onChange: ({ hue: e, saturation: t, lightness: n }) => {
+			let r = c(), a = D().settings.get(w, !1), s = {
+				...r,
+				hue: e / 360,
+				...t === void 0 ? {} : { saturation: t / 100 },
+				...n === void 0 ? {} : { lightness: n }
+			}, u = a ? {
+				...s,
+				hue: F(s.hue * 360) / 360,
+				saturation: f(s.saturation * 100) / 100,
+				lightness: f(s.lightness)
+			} : s;
+			R(u) === R(r) && R(s) !== R(r) && o(s), L(r, u).length !== 0 && (i.current ??= r, l(u));
+		},
+		onCommit: () => {
+			let e = i.current;
+			i.current = null, e && u(z(e, c()));
+		}
+	});
+	return O(n, {
+		gap: 2,
+		style: r.maskId === null ? { padding: 12 } : void 0
+	}, h, p, d("Saturation", s.saturation * 100, 100, 50, f, (e, t) => ({
 		...e,
 		saturation: t / 100
-	}), D(i.hue)), c("Lightness", i.lightness, 100, 50, (e, t) => ({
+	}), j(s.hue)), d("Lightness", s.lightness, 100, 50, f, (e, t) => ({
 		...e,
 		lightness: t
-	})), c("Source mix", i.sourceMix, 100, 50, (e, t) => ({
+	})), d("Source mix", s.sourceMix, 100, 50, f, (e, t) => ({
 		...e,
 		sourceMix: t
-	})), c("Opacity", i.opacity, 100, 0, (e, t) => ({
+	})), d("Opacity", s.opacity, 100, 0, f, (e, t) => ({
 		...e,
 		opacity: t
 	})));
 }
 //#endregion
 //#region src/stage.ts
-function M(e) {
+function H(e) {
 	let t = e.toPrecision(10);
 	return t.includes("e") ? e.toFixed(12) : t;
 }
-function N(e) {
+function U(e) {
 	return `mat3(${[
 		0,
 		3,
@@ -188,9 +254,9 @@ function N(e) {
 		2,
 		5,
 		8
-	].map((t) => M(e[t])).join(", ")})`;
+	].map((t) => H(e[t])).join(", ")})`;
 }
-var P = M(d), F = M(p), I = M(f), L = `vec3(${s.map(M).join(", ")})`, R = `
+var W = H(f), G = H(m), K = H(p), q = `vec3(${c.map(H).join(", ")})`, J = `
 #if SL_PROCESS_VERSION >= 2
 vec3 czDecode(vec3 y) {
   vec3 a = abs(y);
@@ -202,23 +268,23 @@ vec3 czEncode(vec3 x) {
 }
 #endif
 float czF(float t) {
-  return t > ${P} ? pow(t, 1.0 / 3.0) : (${I} * t + 16.0) / 116.0;
+  return t > ${W} ? pow(t, 1.0 / 3.0) : (${K} * t + 16.0) / 116.0;
 }
 float czFInv(float f) {
-  return f > ${F} ? f * f * f : (116.0 * f - 16.0) / ${I};
+  return f > ${G} ? f * f * f : (116.0 * f - 16.0) / ${K};
 }
 vec3 czLab(vec3 rgb) {
-  const mat3 toXyz = ${N(c)};
-  vec3 r = (toXyz * rgb) / ${L};
+  const mat3 toXyz = ${U(l)};
+  vec3 r = (toXyz * rgb) / ${q};
   vec3 f = vec3(czF(r.x), czF(r.y), czF(r.z));
   return vec3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
 }
 vec3 czRgb(vec3 lab) {
-  const mat3 toRgb = ${N(u)};
+  const mat3 toRgb = ${U(d)};
   float fy = (lab.x + 16.0) / 116.0;
   float fx = lab.y / 500.0 + fy;
   float fz = fy - lab.z / 200.0;
-  return toRgb * (vec3(czFInv(fx), czFInv(fy), czFInv(fz)) * ${L});
+  return toRgb * (vec3(czFInv(fx), czFInv(fy), czFInv(fz)) * ${q});
 }
 float czHue2Rgb(float m1, float m2, float angle) {
   if (angle < 1.0) return m1 + (m2 - m1) * angle;
@@ -235,7 +301,7 @@ vec3 czHsl2Rgb(float h, float s, float l) {
     czHue2Rgb(m1, m2, angle),
     czHue2Rgb(m1, m2, angle > 2.0 ? angle - 2.0 : angle + 4.0));
 }
-`, z = "\n{\n  if (opacity > 0.0) {\n#if SL_PROCESS_VERSION >= 2\n    vec3 lab = czLab(czDecode(c));\n#else\n    vec3 lab = czLab(srgbToLinear(clamp(c, 0.0, 1.0)));\n#endif\n    vec3 tint = czLab(czHsl2Rgb(hue, saturation, lightness * 0.01));\n    vec3 coloured = vec3(tint.x - sourceMix * 0.5 + lab.x * sourceMix * 0.01, tint.y, tint.z);\n#if SL_PROCESS_VERSION >= 2\n    c = czEncode(czRgb(mix(lab, coloured, opacity * 0.01)));\n#else\n    c = linearToSrgb(czRgb(mix(lab, coloured, opacity * 0.01)));\n#endif\n  }\n}\n", B = {
+`, Y = "\n{\n#if SL_PROCESS_VERSION >= 2\n  float amount = clamp(opacity, 0.0, 100.0);\n  if (amount > 0.0) {\n    vec3 lab = czLab(czDecode(c));\n    vec3 tint = czLab(czHsl2Rgb(hue - floor(hue), clamp(saturation, 0.0, 1.0), clamp(lightness, 0.0, 100.0) * 0.01));\n    float keep = clamp(sourceMix, 0.0, 100.0);\n    vec3 coloured = vec3(tint.x - keep * 0.5 + lab.x * keep * 0.01, tint.y, tint.z);\n    c = czEncode(czRgb(mix(lab, coloured, amount * 0.01)));\n  }\n#else\n  if (opacity > 0.0) {\n    vec3 lab = czLab(srgbToLinear(clamp(c, 0.0, 1.0)));\n    vec3 tint = czLab(czHsl2Rgb(hue, saturation, lightness * 0.01));\n    vec3 coloured = vec3(tint.x - sourceMix * 0.5 + lab.x * sourceMix * 0.01, tint.y, tint.z);\n    c = linearToSrgb(czRgb(mix(lab, coloured, opacity * 0.01)));\n  }\n#endif\n}\n", X = {
 	hue: {
 		min: 0,
 		max: 1,
@@ -261,28 +327,29 @@ vec3 czHsl2Rgb(float h, float s, float l) {
 		max: 100,
 		step: 1
 	}
-}, V = {
+}, Z = {
 	hue: "hue",
 	saturation: "saturation",
 	lightness: "lightness",
 	sourceMix: "source mix",
 	opacity: "opacity"
-}, H = g.map((t) => ({
+}, Q = y.map((t) => ({
 	key: t,
 	glslType: "float",
 	default: e[t],
-	range: B[t],
-	label: V[t]
+	range: X[t],
+	label: Z[t]
 }));
-function U() {
+function te() {
 	return {
-		id: h,
-		name: "Colorise",
+		id: v,
+		name: _,
 		phase: "display-adjust",
 		space: { encoding: "perceptual" },
-		glsl: z,
-		helpers: R,
-		uniforms: H,
+		glsl: Y,
+		helpers: J,
+		uniforms: Q,
+		dormantWhen: { opacity: 0 },
 		presetScope: "global",
 		mask: { maskable: !0 },
 		after: [
@@ -294,16 +361,16 @@ function U() {
 }
 //#endregion
 //#region src/index.ts
-var W = `${m}.panel`, G = null;
-function K() {
-	let e = C().stores.useDevelopStore.getState();
-	e.setDynParams(b()), e.commitEdit("Colorise reset");
+var ne = `${g}.panel`, $ = null;
+function re() {
+	let e = D().stores.useDevelopStore.getState();
+	e.setDynParams(C()), e.commitEdit("Colorise reset");
 }
-function q(e) {
-	S(e), G = e, e.registerProcessingStage(U()), e.registerPanel({
-		id: W,
-		title: "Colorise",
-		component: j,
+function ie(e) {
+	E(e), $ = e, e.registerProcessingStage(te()), e.registerPanel({
+		id: ne,
+		title: _,
+		component: V,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -311,25 +378,25 @@ function q(e) {
 			width: 268
 		},
 		modules: ["develop"],
-		onReset: K,
+		onReset: re,
 		mask: {
-			component: j,
-			owns: g.map(_)
+			component: V,
+			owns: y.map(b)
 		}
-	});
+	}), e.registerSettings(ee);
 }
-function J() {
-	let e = G;
+function ae() {
+	let e = $;
 	if (e) {
-		G = null;
+		$ = null;
 		try {
-			e.unregisterProcessingStage(h);
+			e.unregisterProcessingStage(v);
 		} catch (e) {
 			console.warn("[colorise] deactivate failed:", e);
 		}
 	}
 }
 //#endregion
-export { q as activate, J as deactivate };
+export { ie as activate, ae as deactivate };
 
 //# sourceMappingURL=index.js.map

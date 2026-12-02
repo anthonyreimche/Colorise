@@ -1,10 +1,13 @@
 // The param-bag contract. The five params live in the develop store's bag
 // under the stage's qualified keys; they are the GPU uniforms directly, so
-// nothing is derived. Missing or foreign values read as the defaults.
+// nothing is derived. Missing or foreign values read as the defaults, and
+// out-of-range ones as the stage renders them (clampParams).
 
-import { DEFAULT_PARAMS, type Params } from "./model";
+import { DEFAULT_PARAMS, clampParams, type Params } from "./model";
 
 export const EXT_ID = "colorise";
+/** The name the dock, the stage and Preferences show. */
+export const EXT_NAME = "Colorise";
 export const STAGE_ID = `${EXT_ID}.lab`;
 
 export type ParamKey = keyof Params;
@@ -26,7 +29,7 @@ export function readParams(bag: Readonly<Record<string, unknown>>): Params {
     const v = bag[qualified(key)];
     if (typeof v === "number" && Number.isFinite(v)) out[key] = v;
   }
-  return out;
+  return clampParams(out);
 }
 
 export const resetPatch = (): Record<string, number> => bagPatch(DEFAULT_PARAMS);

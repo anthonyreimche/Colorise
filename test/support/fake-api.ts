@@ -1,7 +1,7 @@
 // A stand-in Safelight API over real React and zustand: the develop store
 // holds a param bag, commits and registrations are recorded, the colour field
-// records its props, and the slider and ui kit are plain DOM so Testing Library
-// can find controls by their labels.
+// records its props, settings live in a map, and the slider and ui kit are
+// plain DOM so Testing Library can find controls by their labels.
 
 import * as React from "react";
 import { create } from "zustand";
@@ -12,6 +12,7 @@ import type {
   DevelopStoreState,
   PanelContribution,
   ParamScope,
+  SettingsContribution,
   ProcessingStageContribution,
   RowProps,
   SafelightAPI,
@@ -24,10 +25,16 @@ import type {
 
 const e = React.createElement;
 
+/** The sliders rendered, by label: the props of the latest render, so a test
+ *  can hand onChange a typed value the range input would clamp. */
+const sliders = new Map<string, SliderProps>();
+
 /** A range input under the slider's label; the wrapper carries the track
  *  background so a test can read the gradient. Pointer-up commits. */
-const Slider = ({ label, value, min, max, step, onChange, onCommit, trackBackground }: SliderProps) =>
-  e(
+const Slider = (props: SliderProps) => {
+  const { label, value, min, max, step, onChange, onCommit, trackBackground } = props;
+  sliders.set(label, props);
+  return e(
     "div",
     { "data-slider": label, "data-track": trackBackground ?? "" },
     e("input", {
@@ -41,26 +48,65 @@ const Slider = ({ label, value, min, max, step, onChange, onCommit, trackBackgro
       onPointerUp: () => onCommit?.(),
     }),
   );
+};
 
 /** The colour fields rendered, by label: the props of the latest render, so a
  *  test reads hue/saturation/pick and calls onChange/onCommit as the field would. */
 const fields = new Map<string, ColourFieldProps>();
 
+const toHex = (rgb: readonly number[]) =>
+  `#${rgb.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("")}`;
+const fromHex = (hex: string): [number, number, number] | null =>
+  /^#[0-9a-f]{6}$/i.test(hex) ? [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number] : null;
+
+/** Records its props, and carries a hex box that keeps its draft as core's
+ *  does: it resyncs only when the colour the props draw changes. */
 const ColourField = (props: ColourFieldProps) => {
   fields.set(props.label, props);
-  return e("div", {
-    "data-colour-field": props.label,
-    "data-hue": props.hue,
-    "data-saturation": props.saturation,
-    "data-lightness": props.lightness,
-  });
+  const { label, hue, saturation, lightness, toRgb, fromRgb } = props;
+  const hex = toRgb ? toHex(toRgb(hue, saturation ?? 100, lightness ?? 50)) : "";
+  const [text, setText] = React.useState(hex);
+  const editing = React.useRef(false);
+  React.useEffect(() => {
+    if (!editing.current) setText(hex);
+  }, [hex]);
+  const take = () => {
+    editing.current = false;
+    const rgb = fromHex(text);
+    if (!rgb || !fromRgb || toHex(rgb) === hex) {
+      setText(hex);
+      return;
+    }
+    props.onChange(fromRgb(rgb));
+    props.onCommit?.();
+  };
+  return e(
+    "div",
+    {
+      "data-colour-field": label,
+      "data-hue": hue,
+      "data-saturation": saturation,
+      "data-lightness": lightness,
+    },
+    e("input", {
+      type: "text",
+      "aria-label": `${label} hex`,
+      value: text,
+      onFocus: () => (editing.current = true),
+      onChange: (ev: React.ChangeEvent<HTMLInputElement>) => setText(ev.target.value),
+      onBlur: take,
+      onKeyDown: (ev: React.KeyboardEvent<HTMLInputElement>) => {
+        if (ev.key === "Enter") take();
+      },
+    }),
+  );
 };
 
 const ui: UiKit = {
   Button: ({ children, onClick, disabled, title, "aria-label": ariaLabel, "aria-pressed": ariaPressed }: ButtonProps) =>
     e("button", { type: "button", onClick, disabled, title, "aria-label": ariaLabel, "aria-pressed": ariaPressed }, children),
   Row: ({ children }: RowProps) => e("div", null, children),
-  Stack: ({ children }: StackProps) => e("div", null, children),
+  Stack: ({ children, style }: StackProps) => e("div", { "data-stack": "", style }, children),
   ColourField,
   tokens: {
     surface0: "#525252",
@@ -79,8 +125,14 @@ export interface Rig {
   stages: ProcessingStageContribution[];
   panels: PanelContribution[];
   unregisteredStages: string[];
+  /** The Preferences sections registered. */
+  settingsSections: SettingsContribution[];
+  /** The extension's persisted settings, as Preferences would write them. */
+  settings: Map<string, unknown>;
   /** The latest props of each ColourField rendered, by label. */
   fields: Map<string, ColourFieldProps>;
+  /** The latest props of each Slider rendered, by label. */
+  sliders: Map<string, SliderProps>;
   /** Puts what renders from here on inside a mask holding `bag`, as the core's
    *  Masking panel does; returns the mask's store. */
   inMask(bag?: Record<string, unknown>): StoreApi<{ bag: Record<string, unknown> }>;
@@ -91,7 +143,10 @@ export function fakeApi(bag: Record<string, unknown> = {}): Rig {
   const stages: ProcessingStageContribution[] = [];
   const panels: PanelContribution[] = [];
   const unregisteredStages: string[] = [];
+  const settingsSections: SettingsContribution[] = [];
+  const settings = new Map<string, unknown>();
   fields.clear();
+  sliders.clear();
   let mask: StoreApi<{ bag: Record<string, unknown> }> | null = null;
   const develop: StoreApi<DevelopStoreState> = create<DevelopStoreState>()((set) => ({
     photoId: "p1",
@@ -124,6 +179,11 @@ export function fakeApi(bag: Record<string, unknown> = {}): Rig {
     registerProcessingStage: (c) => void stages.push(c),
     unregisterProcessingStage: (id) => void unregisteredStages.push(id),
     registerPanel: (c) => void panels.push(c),
+    registerSettings: (c) => void settingsSections.push(c),
+    settings: {
+      get: <T,>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),
+      set: (key, value) => void settings.set(key, value),
+    },
     components: { Slider },
     ui,
     stores: {
@@ -147,5 +207,5 @@ export function fakeApi(bag: Record<string, unknown> = {}): Rig {
     mask = create<{ bag: Record<string, unknown> }>()(() => ({ bag }));
     return mask;
   };
-  return { api, develop, commits, stages, panels, unregisteredStages, fields, inMask };
+  return { api, develop, commits, stages, panels, unregisteredStages, settingsSections, settings, fields, sliders, inMask };
 }

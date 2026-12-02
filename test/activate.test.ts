@@ -6,6 +6,7 @@ import { activate, deactivate } from "../src/index";
 import { DEFAULT_PARAMS } from "../src/model";
 import { ColorisePanel } from "../src/Panel";
 import { PARAM_KEYS, STAGE_ID, qualified, readParams } from "../src/params";
+import { SNAP_FIELD } from "../src/preferences";
 import { fakeApi } from "./support/fake-api";
 
 describe("activate", () => {
@@ -22,6 +23,22 @@ describe("activate", () => {
       component: ColorisePanel,
       defaultDock: { module: "develop", direction: "right", order: 7, width: 268 },
     });
+  });
+
+  it("registers a Preferences section whose snap setting starts off, keeping colours as typed or picked", () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    expect(rig.settingsSections).toHaveLength(1);
+    expect(rig.settingsSections[0].fields).toEqual([
+      expect.objectContaining({ key: SNAP_FIELD, type: "boolean", default: false }),
+    ]);
+  });
+
+  it("titles its Preferences section with the panel's name, as core falls back to the bare id", () => {
+    const rig = fakeApi();
+    activate(rig.api);
+    expect(rig.settingsSections[0].title).toBe("Colorise");
+    expect(rig.settingsSections[0].title).toBe(rig.panels[0].title);
   });
 
   it("offers the panel in masks, owning exactly the keys the stage's mask copy reads", () => {

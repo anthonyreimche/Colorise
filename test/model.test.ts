@@ -13,6 +13,7 @@ import {
   LAB_KAPPA,
   SRGB_TO_XYZ_D50,
   XYZ_D50_TO_SRGB,
+  clampParams,
   coloriseLab,
   colorisePixel,
   decodePerceptual,
@@ -333,6 +334,24 @@ describe("coloriseLab (process + opacity)", () => {
 });
 
 describe("colorisePixel (the shader's path on a display pixel)", () => {
+  it("reads its params as the panel does: a hue past one turn wraps, the rest clamp", () => {
+    const grey: Vec3 = [0.5, 0.5, 0.5];
+    const base = { ...DEFAULT_PARAMS, saturation: 0.6, opacity: 100 };
+    const same = (a: Vec3, b: Vec3) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 12));
+    same(colorisePixel(grey, { ...base, hue: 500 / 360 }), colorisePixel(grey, { ...base, hue: 140 / 360 }));
+    same(colorisePixel(grey, { ...base, hue: -30 / 360 }), colorisePixel(grey, { ...base, hue: 330 / 360 }));
+    same(colorisePixel(grey, { ...base, saturation: 3 }), colorisePixel(grey, { ...base, saturation: 1 }));
+    same(colorisePixel(grey, { ...base, lightness: -50 }), colorisePixel(grey, { ...base, lightness: 0 }));
+    same(colorisePixel(grey, { ...base, sourceMix: 150 }), colorisePixel(grey, { ...base, sourceMix: 100 }));
+    same(colorisePixel(grey, { ...base, opacity: 250 }), colorisePixel(grey, { ...base, opacity: 100 }));
+  });
+
+  it("clampParams leaves values in range exactly as they are", () => {
+    const p = { hue: 0.123456789, saturation: 0.987654321, lightness: 33.3, sourceMix: 0, opacity: 100 };
+    expect(clampParams(p)).toEqual(p);
+    expect(clampParams({ ...p, hue: 1 }).hue).toBe(1);
+  });
+
   it("leaves every pixel unchanged at the defaults", () => {
     for (let i = 0; i <= 20; i++) {
       for (let j = 0; j <= 20; j++) {

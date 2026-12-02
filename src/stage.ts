@@ -32,7 +32,7 @@ import {
   SRGB_TO_XYZ_D50,
   XYZ_D50_TO_SRGB,
 } from "./model";
-import { PARAM_KEYS, STAGE_ID, type ParamKey } from "./params";
+import { EXT_NAME, PARAM_KEYS, STAGE_ID, type ParamKey } from "./params";
 
 /** A GLSL float literal at full single precision, always with a decimal point
  *  (GLSL ES never promotes an integer literal to float). */
@@ -103,22 +103,28 @@ vec3 czHsl2Rgb(float h, float s, float l) {
 
 // colorize.c process(): L' = L_tint − (mix · 100) / 2 + L · mix, a' = a_tint,
 // b' = b_tint, with mix = sourceMix / 100; then darktable's normal Lab blend.
+// On process version 2 the uniforms are read as clampParams reads them (the
+// hue wraps, the rest clamp), which leaves every in-range value exact; process
+// version 1 keeps Colorise 1.0.0's shader character for character.
 const INLINE = `
 {
-  if (opacity > 0.0) {
 #if SL_PROCESS_VERSION >= 2
+  float amount = clamp(opacity, 0.0, 100.0);
+  if (amount > 0.0) {
     vec3 lab = czLab(czDecode(c));
+    vec3 tint = czLab(czHsl2Rgb(hue - floor(hue), clamp(saturation, 0.0, 1.0), clamp(lightness, 0.0, 100.0) * 0.01));
+    float keep = clamp(sourceMix, 0.0, 100.0);
+    vec3 coloured = vec3(tint.x - keep * 0.5 + lab.x * keep * 0.01, tint.y, tint.z);
+    c = czEncode(czRgb(mix(lab, coloured, amount * 0.01)));
+  }
 #else
+  if (opacity > 0.0) {
     vec3 lab = czLab(srgbToLinear(clamp(c, 0.0, 1.0)));
-#endif
     vec3 tint = czLab(czHsl2Rgb(hue, saturation, lightness * 0.01));
     vec3 coloured = vec3(tint.x - sourceMix * 0.5 + lab.x * sourceMix * 0.01, tint.y, tint.z);
-#if SL_PROCESS_VERSION >= 2
-    c = czEncode(czRgb(mix(lab, coloured, opacity * 0.01)));
-#else
     c = linearToSrgb(czRgb(mix(lab, coloured, opacity * 0.01)));
-#endif
   }
+#endif
 }
 `;
 
@@ -149,12 +155,13 @@ const UNIFORMS: UniformDeclaration[] = PARAM_KEYS.map((key) => ({
 export function coloriseStage(): ProcessingStageContribution {
   return {
     id: STAGE_ID,
-    name: "Colorise",
+    name: EXT_NAME,
     phase: "display-adjust",
     space: { encoding: "perceptual" },
     glsl: INLINE,
     helpers: HELPERS,
     uniforms: UNIFORMS,
+    dormantWhen: { opacity: 0 },
     presetScope: "global",
     // A mask's copy runs at the defaults until its opacity moves, so the gate
     // keeps an untouched mask bit-exact too.

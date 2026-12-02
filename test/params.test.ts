@@ -45,6 +45,15 @@ describe("params", () => {
     expect(readParams(bag)).toEqual(DEFAULT_PARAMS);
   });
 
+  it("reads a hue past one turn round the circle and clamps the rest to their ranges", () => {
+    const bag = bagPatch({ hue: 500 / 360, saturation: 3, lightness: -50, sourceMix: 150, opacity: 250 });
+    const p = readParams(bag);
+    expect(p.hue).toBeCloseTo(140 / 360, 12);
+    expect(p).toMatchObject({ saturation: 1, lightness: 0, sourceMix: 100, opacity: 100 });
+    expect(readParams({ [qualified("hue")]: -30 / 360 }).hue).toBeCloseTo(330 / 360, 12);
+    expect(readParams({ [qualified("hue")]: 1 }).hue).toBe(1);
+  });
+
   it("resetPatch is the defaults as a patch", () => {
     expect(resetPatch()).toEqual(bagPatch(DEFAULT_PARAMS));
   });

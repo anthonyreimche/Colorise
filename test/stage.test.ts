@@ -77,7 +77,11 @@ describe("colorise stage", () => {
     expect(stage.mask).toEqual({ maskable: true });
     expect(stage.after).toEqual(["colour-correction.lab", "saturation-curve.lab", "colour-zones.lab"]);
     expect(stage.presetScope).toBe("global");
-    expect(Object.keys(stage).sort()).toEqual(["after", "glsl", "helpers", "id", "mask", "name", "phase", "presetScope", "space", "uniforms"]);
+    expect(Object.keys(stage).sort()).toEqual(["after", "dormantWhen", "glsl", "helpers", "id", "mask", "name", "phase", "presetScope", "space", "uniforms"]);
+  });
+
+  it("is dormant at opacity 0, where its branch is never taken", () => {
+    expect(coloriseStage().dormantWhen).toEqual({ opacity: 0 });
   });
 
   it("declares the five bag keys as float uniforms with darktable's defaults and ranges", () => {
@@ -99,10 +103,24 @@ describe("colorise stage", () => {
     for (const key of PARAM_KEYS) expect(uses(inline, key)).toBe(true);
   });
 
-  it("is gated on the opacity and decodes and encodes signed values, clipping nothing", () => {
-    expect(inline).toMatch(/if \(opacity > 0\.0\) \{\s*vec3 lab = czLab\(czDecode\(c\)\);/);
-    expect(inline).toMatch(/c = czEncode\(czRgb\(mix\(lab, coloured, opacity \* 0\.01\)\)\);/);
-    expect(all).not.toMatch(/\b(clamp|saturate|min|max|linearToSrgb|srgbToLinear)\s*\(/);
+  it("is gated on the opacity and decodes and encodes signed values, clipping no pixel", () => {
+    expect(inline).toMatch(/if \(amount > 0\.0\) \{\s*vec3 lab = czLab\(czDecode\(c\)\);/);
+    expect(inline).toMatch(/c = czEncode\(czRgb\(mix\(lab, coloured, amount \* 0\.01\)\)\);/);
+    expect(all).not.toMatch(/\b(saturate|min|max|linearToSrgb|srgbToLinear)\s*\(/);
+    const clamped = [...all.matchAll(/\bclamp\(\s*(\w+)/g)].map((m) => m[1]);
+    expect(clamped.sort()).toEqual(["lightness", "opacity", "saturation", "sourceMix"]);
+  });
+
+  it("reads the uniforms as the panel does on process version 2: the hue wraps, the rest clamp", () => {
+    expect(inline).toMatch(/float amount = clamp\(opacity, 0\.0, 100\.0\);/);
+    expect(inline).toMatch(/float keep = clamp\(sourceMix, 0\.0, 100\.0\);/);
+    expect(inline).toMatch(
+      /vec3 tint = czLab\(czHsl2Rgb\(hue - floor\(hue\), clamp\(saturation, 0\.0, 1\.0\), clamp\(lightness, 0\.0, 100\.0\) \* 0\.01\)\);/,
+    );
+    for (const key of PARAM_KEYS) {
+      const bare = inline.replace(/clamp\(\w+,[^)]*\)/g, "").replace(/hue - floor\(hue\)/g, "");
+      expect(uses(bare, key)).toBe(false);
+    }
   });
 
   it("renders Colorise 1.0.0's clipping shader on process version 1, character for character", () => {
@@ -132,8 +150,7 @@ describe("colorise stage", () => {
   });
 
   it("runs darktable's process: L_tint − sourceMix / 2 + L · sourceMix / 100, the tint's a and b", () => {
-    expect(inline).toMatch(/vec3 tint = czLab\(czHsl2Rgb\(hue, saturation, lightness \* 0\.01\)\);/);
-    expect(inline).toMatch(/vec3 coloured = vec3\(tint\.x - sourceMix \* 0\.5 \+ lab\.x \* sourceMix \* 0\.01, tint\.y, tint\.z\);/);
+    expect(inline).toMatch(/vec3 coloured = vec3\(tint\.x - keep \* 0\.5 \+ lab\.x \* keep \* 0\.01, tint\.y, tint\.z\);/);
   });
 
   it("defines the Lab and HSL helpers, each called, and calls nothing undefined", () => {
@@ -144,7 +161,7 @@ describe("colorise stage", () => {
     expect(defined.sort()).toEqual(["czDecode", "czEncode", "czF", "czFInv", "czHsl2Rgb", "czHue2Rgb", "czLab", "czRgb"]);
     const callCount = (n: string) => (all.match(new RegExp(`\\b${n}\\s*\\(`, "g")) ?? []).length;
     for (const n of defined) expect(callCount(n)).toBeGreaterThanOrEqual(2);
-    const HOST = new Set(["abs", "sign", "step", "pow", "mix", "vec3", "mat3", "if", "float"]);
+    const HOST = new Set(["abs", "sign", "step", "pow", "mix", "clamp", "floor", "vec3", "mat3", "if", "float"]);
     const called = new Set<string>();
     const callRe = /\b([a-zA-Z_]\w*)\s*\(/g;
     while ((m = callRe.exec(all)) !== null) called.add(m[1]);

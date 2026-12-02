@@ -170,6 +170,19 @@ export function linearSrgbFromLab([L, a, b]: Vec3): Vec3 {
 
 // ── colorize.c ───────────────────────────────────────────────────────────────
 
+/** The params as the stage reads them: a hue past one turn wraps round the
+ *  circle and the rest clamp to their ranges. Values in range pass exactly. */
+export function clampParams(p: Params): Params {
+  const percent = (v: number): number => (v < 0 ? 0 : v > 100 ? 100 : v);
+  return {
+    hue: p.hue >= 0 && p.hue <= 1 ? p.hue : p.hue - Math.floor(p.hue),
+    saturation: clamp01(p.saturation),
+    lightness: percent(p.lightness),
+    sourceMix: percent(p.sourceMix),
+    opacity: percent(p.opacity),
+  };
+}
+
 /** commit_params: the colour's Lab. */
 export function tintLab(p: Params): Vec3 {
   return labFromLinearSrgb(hsl2rgb(p.hue, p.saturation, p.lightness / 100));
@@ -177,7 +190,8 @@ export function tintLab(p: Params): Vec3 {
 
 /** process, then the blend: L' = L_tint − 50·mix + L·mix, a' = a_tint,
  *  b' = b_tint, mixed over the input by the opacity as GLSL's mix() does. */
-export function coloriseLab(lab: Vec3, p: Params): Vec3 {
+export function coloriseLab(lab: Vec3, params: Params): Vec3 {
+  const p = clampParams(params);
   const [L, a, b] = tintLab(p);
   const mixL = p.sourceMix / 100;
   const coloured: Vec3 = [L - (mixL * 100) / 2 + lab[0] * mixL, a, b];
