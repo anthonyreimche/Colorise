@@ -106,7 +106,7 @@ function S(t) {
 	}
 	return h(n);
 }
-var C = () => x(e), w = "snapColourField", ee = {
+var C = () => x(e), w = "snapColourField", T = {
 	title: _,
 	fields: [{
 		key: w,
@@ -121,24 +121,82 @@ var C = () => x(e), w = "snapColourField", ee = {
 		"snap",
 		"colour field"
 	]
-}, T = null;
-function E(e) {
-	T = e;
+}, E = null;
+function ee(e) {
+	E = e;
 }
 function D() {
-	if (!T) throw Error("[colorise] api() called before activate()");
-	return T;
+	if (!E) throw Error("[colorise] api() called before activate()");
+	return E;
 }
 function O(e, t, ...n) {
 	return D().react.createElement(e, t, ...n);
 }
 //#endregion
 //#region src/Panel.ts
-var k = "linear-gradient(to right, rgb(255,0,0) 0%, rgb(255,255,0) 16.6%, rgb(0,255,0) 32.2%, rgb(0,255,255) 49.8%, rgb(0,0,255) 66.4%, rgb(255,0,255) 83%, rgb(255,0,0) 100%)", A = (e) => `rgb(${e.map((e) => Math.round(e * 255)).join(",")})`;
-function j(e) {
-	return `linear-gradient(to right, rgb(51,51,51), ${A(r(e, 1, .5))})`;
-}
-function M(e, t, n) {
+var k = [
+	{
+		colour: [
+			1,
+			0,
+			0
+		],
+		at: 0
+	},
+	{
+		colour: [
+			1,
+			1,
+			0
+		],
+		at: .166
+	},
+	{
+		colour: [
+			0,
+			1,
+			0
+		],
+		at: .322
+	},
+	{
+		colour: [
+			0,
+			1,
+			1
+		],
+		at: .498
+	},
+	{
+		colour: [
+			0,
+			0,
+			1
+		],
+		at: .664
+	},
+	{
+		colour: [
+			1,
+			0,
+			1
+		],
+		at: .83
+	},
+	{
+		colour: [
+			1,
+			0,
+			0
+		],
+		at: 1
+	}
+], te = [
+	.2,
+	.2,
+	.2
+];
+function A(e, t, n) {
 	let [i, a, o] = r(e / 360, t / 100, n / 100);
 	return [
 		s(i),
@@ -146,7 +204,7 @@ function M(e, t, n) {
 		s(o)
 	];
 }
-function N(e, t) {
+function j(e, t) {
 	let { h: n, s: r, l: i } = a([
 		o(e[0]),
 		o(e[1]),
@@ -158,22 +216,22 @@ function N(e, t) {
 		lightness: i * 100
 	};
 }
-var P = (e) => (t) => Math.min(e, Math.max(0, Math.round(t)));
-function F(e) {
+var M = (e) => (t) => Math.min(e, Math.max(0, Math.round(t)));
+function N(e) {
 	let t = Math.round(e) || 0;
 	return t >= 0 && t <= 360 ? t : t - 360 * Math.floor(t / 360);
 }
-var I = [
+var P = [
 	"hue",
 	"saturation",
 	"lightness"
-], L = (e, t) => I.filter((n) => e[n] !== t[n]), R = (e) => M(e.hue * 360, e.saturation * 100, e.lightness).map((e) => Math.round(Math.min(1, Math.max(0, e)) * 255)).join(",");
-function z(e, t) {
-	let n = L(e, t);
+], F = (e, t) => P.filter((n) => e[n] !== t[n]), I = (e) => A(e.hue * 360, e.saturation * 100, e.lightness).map((e) => Math.round(Math.min(1, Math.max(0, e)) * 255)).join(",");
+function L(e, t) {
+	let n = F(e, t);
 	return n.length === 1 ? n[0] : "colour";
 }
-var B = { paramBag: { [b("opacity")]: 0 } };
-function V() {
+var R = { paramBag: { [b("opacity")]: 0 } };
+function z() {
 	let { Slider: e } = D().components, { ColourField: t, Stack: n } = D().ui, r = D().develop.useParamScope(), i = D().react.useRef(null), [a, o] = D().react.useState(null);
 	D().react.useLayoutEffect(() => {
 		a && o(null);
@@ -189,17 +247,17 @@ function V() {
 		trackBackground: s,
 		onChange: (e) => l(o(c(), a(e))),
 		onCommit: () => u(t.toLowerCase())
-	}), f = P(100), p = d("Hue", s.hue * 360, 360, 0, F, (e, t) => ({
+	}), f = M(100), { gradients: p } = D().ui, m = d("Hue", s.hue * 360, 360, 0, N, (e, t) => ({
 		...e,
 		hue: t / 360
-	}), k), m = a ?? s, h = O(t, {
+	}), p.stops(k)), h = a ?? s, g = O(t, {
 		label: "Colour",
-		hue: m.hue * 360,
-		saturation: m.saturation * 100,
-		lightness: m.lightness,
-		toRgb: M,
-		fromRgb: (e) => N(e, c().hue * 360),
-		pick: B,
+		hue: h.hue * 360,
+		saturation: h.saturation * 100,
+		lightness: h.lightness,
+		toRgb: A,
+		fromRgb: (e) => j(e, c().hue * 360),
+		pick: R,
 		title: "The tint; the eyedropper takes it from the photo",
 		onChange: ({ hue: e, saturation: t, lightness: n }) => {
 			let r = c(), a = D().settings.get(w, !1), s = {
@@ -209,24 +267,27 @@ function V() {
 				...n === void 0 ? {} : { lightness: n }
 			}, u = a ? {
 				...s,
-				hue: F(s.hue * 360) / 360,
+				hue: N(s.hue * 360) / 360,
 				saturation: f(s.saturation * 100) / 100,
 				lightness: f(s.lightness)
 			} : s;
-			R(u) === R(r) && R(s) !== R(r) && o(s), L(r, u).length !== 0 && (i.current ??= r, l(u));
+			I(u) === I(r) && I(s) !== I(r) && o(s), F(r, u).length !== 0 && (i.current ??= r, l(u));
 		},
 		onCommit: () => {
 			let e = i.current;
-			i.current = null, e && u(z(e, c()));
+			i.current = null, e && u(L(e, c()));
 		}
 	});
 	return O(n, {
 		gap: 2,
 		style: r.maskId === null ? { padding: 12 } : void 0
-	}, h, p, d("Saturation", s.saturation * 100, 100, 50, f, (e, t) => ({
+	}, g, m, d("Saturation", s.saturation * 100, 100, 50, f, (e, t) => ({
 		...e,
 		saturation: t / 100
-	}), j(s.hue)), d("Lightness", s.lightness, 100, 50, f, (e, t) => ({
+	}), p.saturation(s.hue * 360, {
+		neutral: te,
+		stops: 2
+	})), d("Lightness", s.lightness, 100, 50, f, (e, t) => ({
 		...e,
 		lightness: t
 	})), d("Source mix", s.sourceMix, 100, 50, f, (e, t) => ({
@@ -239,11 +300,11 @@ function V() {
 }
 //#endregion
 //#region src/stage.ts
-function H(e) {
+function B(e) {
 	let t = e.toPrecision(10);
 	return t.includes("e") ? e.toFixed(12) : t;
 }
-function U(e) {
+function V(e) {
 	return `mat3(${[
 		0,
 		3,
@@ -254,9 +315,9 @@ function U(e) {
 		2,
 		5,
 		8
-	].map((t) => H(e[t])).join(", ")})`;
+	].map((t) => B(e[t])).join(", ")})`;
 }
-var W = H(f), G = H(m), K = H(p), q = `vec3(${c.map(H).join(", ")})`, J = `
+var H = B(f), U = B(m), W = B(p), G = `vec3(${c.map(B).join(", ")})`, K = `
 #if SL_PROCESS_VERSION >= 2
 vec3 czDecode(vec3 y) {
   vec3 a = abs(y);
@@ -268,23 +329,23 @@ vec3 czEncode(vec3 x) {
 }
 #endif
 float czF(float t) {
-  return t > ${W} ? pow(t, 1.0 / 3.0) : (${K} * t + 16.0) / 116.0;
+  return t > ${H} ? pow(t, 1.0 / 3.0) : (${W} * t + 16.0) / 116.0;
 }
 float czFInv(float f) {
-  return f > ${G} ? f * f * f : (116.0 * f - 16.0) / ${K};
+  return f > ${U} ? f * f * f : (116.0 * f - 16.0) / ${W};
 }
 vec3 czLab(vec3 rgb) {
-  const mat3 toXyz = ${U(l)};
-  vec3 r = (toXyz * rgb) / ${q};
+  const mat3 toXyz = ${V(l)};
+  vec3 r = (toXyz * rgb) / ${G};
   vec3 f = vec3(czF(r.x), czF(r.y), czF(r.z));
   return vec3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
 }
 vec3 czRgb(vec3 lab) {
-  const mat3 toRgb = ${U(d)};
+  const mat3 toRgb = ${V(d)};
   float fy = (lab.x + 16.0) / 116.0;
   float fx = lab.y / 500.0 + fy;
   float fz = fy - lab.z / 200.0;
-  return toRgb * (vec3(czFInv(fx), czFInv(fy), czFInv(fz)) * ${q});
+  return toRgb * (vec3(czFInv(fx), czFInv(fy), czFInv(fz)) * ${G});
 }
 float czHue2Rgb(float m1, float m2, float angle) {
   if (angle < 1.0) return m1 + (m2 - m1) * angle;
@@ -301,7 +362,7 @@ vec3 czHsl2Rgb(float h, float s, float l) {
     czHue2Rgb(m1, m2, angle),
     czHue2Rgb(m1, m2, angle > 2.0 ? angle - 2.0 : angle + 4.0));
 }
-`, Y = "\n{\n#if SL_PROCESS_VERSION >= 2\n  float amount = clamp(opacity, 0.0, 100.0);\n  if (amount > 0.0) {\n    vec3 lab = czLab(czDecode(c));\n    vec3 tint = czLab(czHsl2Rgb(hue - floor(hue), clamp(saturation, 0.0, 1.0), clamp(lightness, 0.0, 100.0) * 0.01));\n    float keep = clamp(sourceMix, 0.0, 100.0);\n    vec3 coloured = vec3(tint.x - keep * 0.5 + lab.x * keep * 0.01, tint.y, tint.z);\n    c = czEncode(czRgb(mix(lab, coloured, amount * 0.01)));\n  }\n#else\n  if (opacity > 0.0) {\n    vec3 lab = czLab(srgbToLinear(clamp(c, 0.0, 1.0)));\n    vec3 tint = czLab(czHsl2Rgb(hue, saturation, lightness * 0.01));\n    vec3 coloured = vec3(tint.x - sourceMix * 0.5 + lab.x * sourceMix * 0.01, tint.y, tint.z);\n    c = linearToSrgb(czRgb(mix(lab, coloured, opacity * 0.01)));\n  }\n#endif\n}\n", X = {
+`, q = "\n{\n#if SL_PROCESS_VERSION >= 2\n  float amount = clamp(opacity, 0.0, 100.0);\n  if (amount > 0.0) {\n    vec3 lab = czLab(czDecode(c));\n    vec3 tint = czLab(czHsl2Rgb(hue - floor(hue), clamp(saturation, 0.0, 1.0), clamp(lightness, 0.0, 100.0) * 0.01));\n    float keep = clamp(sourceMix, 0.0, 100.0);\n    vec3 coloured = vec3(tint.x - keep * 0.5 + lab.x * keep * 0.01, tint.y, tint.z);\n    c = czEncode(czRgb(mix(lab, coloured, amount * 0.01)));\n  }\n#else\n  if (opacity > 0.0) {\n    vec3 lab = czLab(srgbToLinear(clamp(c, 0.0, 1.0)));\n    vec3 tint = czLab(czHsl2Rgb(hue, saturation, lightness * 0.01));\n    vec3 coloured = vec3(tint.x - sourceMix * 0.5 + lab.x * sourceMix * 0.01, tint.y, tint.z);\n    c = linearToSrgb(czRgb(mix(lab, coloured, opacity * 0.01)));\n  }\n#endif\n}\n", J = {
 	hue: {
 		min: 0,
 		max: 1,
@@ -327,28 +388,52 @@ vec3 czHsl2Rgb(float h, float s, float l) {
 		max: 100,
 		step: 1
 	}
-}, Z = {
+}, Y = {
 	hue: "hue",
 	saturation: "saturation",
 	lightness: "lightness",
 	sourceMix: "source mix",
 	opacity: "opacity"
-}, Q = y.map((t) => ({
+}, X = {
+	hue: {
+		scale: 360,
+		unit: "°",
+		decimals: 0
+	},
+	saturation: {
+		scale: 100,
+		unit: "%",
+		decimals: 0
+	},
+	lightness: {
+		unit: "%",
+		decimals: 0
+	},
+	sourceMix: {
+		unit: "%",
+		decimals: 0
+	},
+	opacity: {
+		unit: "%",
+		decimals: 0
+	}
+}, Z = y.map((t) => ({
 	key: t,
 	glslType: "float",
 	default: e[t],
-	range: X[t],
-	label: Z[t]
+	range: J[t],
+	label: Y[t],
+	display: X[t]
 }));
-function te() {
+function ne() {
 	return {
 		id: v,
 		name: _,
 		phase: "display-adjust",
 		space: { encoding: "perceptual" },
-		glsl: Y,
-		helpers: J,
-		uniforms: Q,
+		glsl: q,
+		helpers: K,
+		uniforms: Z,
 		dormantWhen: { opacity: 0 },
 		presetScope: "global",
 		mask: { maskable: !0 },
@@ -361,16 +446,16 @@ function te() {
 }
 //#endregion
 //#region src/index.ts
-var ne = `${g}.panel`, $ = null;
+var Q = `${g}.panel`, $ = null;
 function re() {
 	let e = D().stores.useDevelopStore.getState();
 	e.setDynParams(C()), e.commitEdit("Colorise reset");
 }
 function ie(e) {
-	E(e), $ = e, e.registerProcessingStage(te()), e.registerPanel({
-		id: ne,
+	ee(e), $ = e, e.registerProcessingStage(ne()), e.registerPanel({
+		id: Q,
 		title: _,
-		component: V,
+		component: z,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -380,10 +465,10 @@ function ie(e) {
 		modules: ["develop"],
 		onReset: re,
 		mask: {
-			component: V,
+			component: z,
 			owns: y.map(b)
 		}
-	}), e.registerSettings(ee);
+	}), e.registerSettings(T);
 }
 function ae() {
 	let e = $;

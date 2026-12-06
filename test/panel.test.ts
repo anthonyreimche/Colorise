@@ -10,13 +10,32 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import * as React from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { hsl2rgb, linearToSrgb, rgb2hsl, srgbToLinear } from "../src/model";
-import { HUE_TRACK, ColorisePanel, saturationTrack } from "../src/Panel";
+import { ColorisePanel } from "../src/Panel";
 import { qualified, readParams } from "../src/params";
 import { SNAP_FIELD } from "../src/preferences";
 import { initRuntime } from "../src/runtime";
 import { fakeApi, type Rig } from "./support/fake-api";
 
 afterEach(cleanup);
+
+const HUE_STOPS = [
+  { colour: [1, 0, 0], at: 0 },
+  { colour: [1, 1, 0], at: 0.166 },
+  { colour: [0, 1, 0], at: 0.322 },
+  { colour: [0, 1, 1], at: 0.498 },
+  { colour: [0, 0, 1], at: 0.664 },
+  { colour: [1, 0, 1], at: 0.83 },
+  { colour: [1, 0, 0], at: 1 },
+] as const;
+
+/** What the panel drew before the tracks came from api.ui.gradients. */
+const LEGACY_HUE_TRACK =
+  "linear-gradient(to right, rgb(255,0,0) 0%, rgb(255,255,0) 16.6%, rgb(0,255,0) 32.2%, " +
+  "rgb(0,255,255) 49.8%, rgb(0,0,255) 66.4%, rgb(255,0,255) 83%, rgb(255,0,0) 100%)";
+const legacyCss = (rgb: readonly number[]) => `rgb(${rgb.map((v) => Math.round(v * 255)).join(",")})`;
+const legacySaturationTrack = (hue: number) =>
+  `linear-gradient(to right, rgb(51,51,51), ${legacyCss(hsl2rgb(hue, 1, 0.5))})`;
+const plain = (css: string) => css.replace(/,\s+/g, ",");
 
 let rig: Rig;
 
@@ -117,26 +136,17 @@ describe("ColorisePanel", () => {
 
   it("paints the hue track with darktable's seven stops", () => {
     mount();
-    expect(track("Hue")).toBe(HUE_TRACK);
-    for (const stop of [
-      "rgb(255,0,0) 0%",
-      "rgb(255,255,0) 16.6%",
-      "rgb(0,255,0) 32.2%",
-      "rgb(0,255,255) 49.8%",
-      "rgb(0,0,255) 66.4%",
-      "rgb(255,0,255) 83%",
-      "rgb(255,0,0) 100%",
-    ]) {
-      expect(HUE_TRACK).toContain(stop);
-    }
+    expect(track("Hue")).toBe(rig.api.ui.gradients.stops(HUE_STOPS));
+    expect(plain(track("Hue")!)).toBe(plain(LEGACY_HUE_TRACK));
   });
 
   it("paints the saturation track from darktable's grey to the hue, following the hue", () => {
     mount({ [qualified("hue")]: 1 / 3 });
-    expect(track("Saturation")).toBe(saturationTrack(1 / 3));
-    expect(saturationTrack(1 / 3)).toBe("linear-gradient(to right, rgb(51,51,51), rgb(0,255,0))");
+    expect(plain(track("Saturation")!)).toBe(plain(legacySaturationTrack(1 / 3)));
+    expect(plain(track("Saturation")!)).toBe("linear-gradient(to right,rgb(51,51,51),rgb(0,255,0))");
     fireEvent.change(slider("Hue"), { target: { value: "240" } });
-    expect(track("Saturation")).toBe("linear-gradient(to right, rgb(51,51,51), rgb(0,0,255))");
+    expect(plain(track("Saturation")!)).toBe(plain(legacySaturationTrack(2 / 3)));
+    expect(plain(track("Saturation")!)).toBe("linear-gradient(to right,rgb(51,51,51),rgb(0,0,255))");
   });
 
   it("puts a Colour field above the sliders carrying the tint's hue, saturation and lightness", () => {

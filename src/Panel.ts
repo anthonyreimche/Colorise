@@ -20,16 +20,18 @@ import { api, h } from "./runtime";
 import type { Hsl, Rgb } from "./safelight";
 
 /** darktable's hue slider stops, as display RGB. */
-export const HUE_TRACK =
-  "linear-gradient(to right, rgb(255,0,0) 0%, rgb(255,255,0) 16.6%, rgb(0,255,0) 32.2%, " +
-  "rgb(0,255,255) 49.8%, rgb(0,0,255) 66.4%, rgb(255,0,255) 83%, rgb(255,0,0) 100%)";
-
-const css = (rgb: Vec3): string => `rgb(${rgb.map((v) => Math.round(v * 255)).join(",")})`;
+const HUE_TRACK_STOPS = [
+  { colour: [1, 0, 0], at: 0 },
+  { colour: [1, 1, 0], at: 0.166 },
+  { colour: [0, 1, 0], at: 0.322 },
+  { colour: [0, 1, 1], at: 0.498 },
+  { colour: [0, 0, 1], at: 0.664 },
+  { colour: [1, 0, 1], at: 0.83 },
+  { colour: [1, 0, 0], at: 1 },
+] as const;
 
 /** darktable's saturation slider: 0.2 grey to the hue at full saturation. */
-export function saturationTrack(hue: number): string {
-  return `linear-gradient(to right, rgb(51,51,51), ${css(hsl2rgb(hue, 1, 0.5))})`;
-}
+const SATURATION_TRACK_GREY: Rgb = [0.2, 0.2, 0.2];
 
 /** The tint as it renders: the model's HSL colour, read as linear Rec.709,
  *  encoded for the swatch. */
@@ -122,7 +124,8 @@ export function ColorisePanel() {
     });
 
   const percent = stepped(100);
-  const hue = slider("Hue", p.hue * 360, 360, 0, steppedHue, (q, v) => ({ ...q, hue: v / 360 }), HUE_TRACK);
+  const { gradients } = api().ui;
+  const hue = slider("Hue", p.hue * 360, 360, 0, steppedHue, (q, v) => ({ ...q, hue: v / 360 }), gradients.stops(HUE_TRACK_STOPS));
   const drawnAs = asked ?? p;
   // Unrounded, so a typed hex shows as typed unless Preferences snaps it.
   const colour = h(ColourField, {
@@ -173,7 +176,7 @@ export function ColorisePanel() {
     { gap: 2, style: scope.maskId === null ? { padding: 12 } : undefined },
     colour,
     hue,
-    slider("Saturation", p.saturation * 100, 100, 50, percent, (q, v) => ({ ...q, saturation: v / 100 }), saturationTrack(p.hue)),
+    slider("Saturation", p.saturation * 100, 100, 50, percent, (q, v) => ({ ...q, saturation: v / 100 }), gradients.saturation(p.hue * 360, { neutral: SATURATION_TRACK_GREY, stops: 2 })),
     slider("Lightness", p.lightness, 100, 50, percent, (q, v) => ({ ...q, lightness: v })),
     slider("Source mix", p.sourceMix, 100, 50, percent, (q, v) => ({ ...q, sourceMix: v })),
     slider("Opacity", p.opacity, 100, 0, percent, (q, v) => ({ ...q, opacity: v })),

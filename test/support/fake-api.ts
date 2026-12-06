@@ -5,6 +5,7 @@
 
 import * as React from "react";
 import { create } from "zustand";
+import { gradients } from "./gradients";
 import type {
   ButtonProps,
   ColourFieldProps,
@@ -113,6 +114,7 @@ const ui: UiKit = {
     border: "#3b3b3b",
     textMuted: "#9c9c9c",
   },
+  gradients,
 };
 
 // The core's develop params are opaque to the extension; any object stands in.

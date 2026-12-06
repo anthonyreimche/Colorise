@@ -22,7 +22,7 @@
 // from the model's numbers, so the shader and the CPU reference cannot drift.
 // At opacity 0 the branch is not taken and the stage is a bit-exact no-op.
 
-import type { ProcessingStageContribution, UniformDeclaration } from "./safelight";
+import type { ParamDisplay, ProcessingStageContribution, UniformDeclaration } from "./safelight";
 import {
   D50_WHITE,
   DEFAULT_PARAMS,
@@ -144,12 +144,21 @@ const LABELS: Record<ParamKey, string> = {
   opacity: "opacity",
 };
 
+const DISPLAYS: Record<ParamKey, ParamDisplay> = {
+  hue: { scale: 360, unit: "°", decimals: 0 },
+  saturation: { scale: 100, unit: "%", decimals: 0 },
+  lightness: { unit: "%", decimals: 0 },
+  sourceMix: { unit: "%", decimals: 0 },
+  opacity: { unit: "%", decimals: 0 },
+};
+
 const UNIFORMS: UniformDeclaration[] = PARAM_KEYS.map((key) => ({
   key,
   glslType: "float",
   default: DEFAULT_PARAMS[key],
   range: RANGES[key],
   label: LABELS[key],
+  display: DISPLAYS[key],
 }));
 
 export function coloriseStage(): ProcessingStageContribution {

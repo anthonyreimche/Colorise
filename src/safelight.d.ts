@@ -41,6 +41,16 @@ export interface UniformDeclaration {
   default: number | number[] | boolean;
   range?: { min: number; max: number; step?: number };
   label?: string;
+  /** How the value reads when the slider shows other units than the stage stores (Safelight 3.2.10). */
+  display?: ParamDisplay;
+}
+
+/** A stored value as its slider shows it: shown = stored × scale + offset. */
+export interface ParamDisplay {
+  scale?: number;
+  offset?: number;
+  unit?: string;
+  decimals?: number;
 }
 
 export type ProcessingPhase =
@@ -226,12 +236,24 @@ export interface SettingsContribution {
   keywords?: string[];
 }
 
+export interface TrackStopAt {
+  colour: Rgb;
+  at: number;
+}
+
+/** CSS linear-gradients for slider tracks (Safelight 3.2.10). */
+export interface TrackGradients {
+  saturation(hue: number, options?: { lightness?: number; neutral?: Rgb; stops?: number }): string;
+  stops(colours: readonly (Rgb | TrackStopAt)[]): string;
+}
+
 export interface UiKit {
   Button: ComponentType<ButtonProps>;
   Row: ComponentType<RowProps>;
   Stack: ComponentType<StackProps>;
   ColourField(props: ColourFieldProps): import("react").JSX.Element;
   tokens: Readonly<Record<string, string>>;
+  gradients: TrackGradients;
 }
 
 export interface SafelightAPI {

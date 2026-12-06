@@ -111,6 +111,15 @@ describe("colorise stage", () => {
     expect(clamped.sort()).toEqual(["lightness", "opacity", "saturation", "sourceMix"]);
   });
 
+  it("declares each uniform's display as its slider shows it, so History reads degrees and percent", () => {
+    const byKey = Object.fromEntries(stage.uniforms.map((u) => [u.key, u.display]));
+    expect(byKey.hue).toEqual({ scale: 360, unit: "°", decimals: 0 });
+    expect(byKey.saturation).toEqual({ scale: 100, unit: "%", decimals: 0 });
+    expect(byKey.lightness).toEqual({ unit: "%", decimals: 0 });
+    expect(byKey.sourceMix).toEqual({ unit: "%", decimals: 0 });
+    expect(byKey.opacity).toEqual({ unit: "%", decimals: 0 });
+  });
+
   it("reads the uniforms as the panel does on process version 2: the hue wraps, the rest clamp", () => {
     expect(inline).toMatch(/float amount = clamp\(opacity, 0\.0, 100\.0\);/);
     expect(inline).toMatch(/float keep = clamp\(sourceMix, 0\.0, 100\.0\);/);
@@ -130,8 +139,8 @@ describe("colorise stage", () => {
     expect(forVersion(stage.helpers ?? "", 1)).not.toMatch(/\bcz(Decode|Encode)\b/);
   });
 
-  it("needs Safelight 3.2.8, for the colour field (3.2.0 first defined SL_PROCESS_VERSION)", () => {
-    expect(manifest.minAppVersion).toBe("3.2.8");
+  it("needs Safelight 3.2.10, for the colour field (3.2.0 first defined SL_PROCESS_VERSION)", () => {
+    expect(manifest.minAppVersion).toBe("3.2.10");
   });
 
   it("gives version 3 the version 2 path, one directive per line", () => {
