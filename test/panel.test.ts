@@ -167,6 +167,15 @@ describe("ColorisePanel", () => {
     expect(rig.commits).toEqual([]);
     act(() => field().onCommit?.());
     expect(rig.commits).toEqual(["Colorise colour"]);
+    expect(rig.details).toEqual(["Hue 120° · Saturation 80% · Lightness 30%"]);
+  });
+
+  it("gives a single-channel step no detail", () => {
+    mount();
+    act(() => field().onChange({ hue: 90, saturation: 50, lightness: 50 }));
+    act(() => field().onCommit?.());
+    expect(rig.commits).toEqual(["Colorise hue"]);
+    expect(rig.details).toEqual([undefined]);
   });
 
   it("shows the tint as it renders: the model's colour read as linear Rec.709, sRGB-encoded", () => {

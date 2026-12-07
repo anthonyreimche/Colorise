@@ -124,6 +124,8 @@ export interface Rig {
   api: SafelightAPI;
   develop: StoreApi<DevelopStoreState>;
   commits: string[];
+  /** The detail each commit gave, by commit order; undefined where none. */
+  details: (string | undefined)[];
   stages: ProcessingStageContribution[];
   panels: PanelContribution[];
   unregisteredStages: string[];
@@ -142,6 +144,7 @@ export interface Rig {
 
 export function fakeApi(bag: Record<string, unknown> = {}): Rig {
   const commits: string[] = [];
+  const details: (string | undefined)[] = [];
   const stages: ProcessingStageContribution[] = [];
   const panels: PanelContribution[] = [];
   const unregisteredStages: string[] = [];
@@ -165,14 +168,20 @@ export function fakeApi(bag: Record<string, unknown> = {}): Rig {
     getParam: (key) => develop.getState().paramBag[key],
     getParams: () => develop.getState().paramBag,
     setParams: (patch) => develop.getState().setDynParams(patch),
-    commit: (label) => void develop.getState().commitEdit(label),
+    commit: (label, options) => {
+      details.push(options?.detail);
+      void develop.getState().commitEdit(label);
+    },
   };
   const maskScope = (store: StoreApi<{ bag: Record<string, unknown> }>): ParamScope => ({
     maskId: "mask-1",
     getParam: (key) => store.getState().bag[key],
     getParams: () => store.getState().bag,
     setParams: (patch) => store.setState((s) => ({ bag: { ...s.bag, ...patch } })),
-    commit: (label) => void commits.push(`mask: ${label}`),
+    commit: (label, options) => {
+      details.push(options?.detail);
+      commits.push(`mask: ${label}`);
+    },
   });
   const api: SafelightAPI = {
     version: 1,
@@ -209,5 +218,5 @@ export function fakeApi(bag: Record<string, unknown> = {}): Rig {
     mask = create<{ bag: Record<string, unknown> }>()(() => ({ bag }));
     return mask;
   };
-  return { api, develop, commits, stages, panels, unregisteredStages, settingsSections, settings, fields, sliders, inMask };
+  return { api, develop, commits, details, stages, panels, unregisteredStages, settingsSections, settings, fields, sliders, inMask };
 }

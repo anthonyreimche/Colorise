@@ -19,7 +19,7 @@ let activeHost: SafelightAPI | null = null;
 function reset(): void {
   const dev = api().stores.useDevelopStore.getState();
   dev.setDynParams(resetPatch());
-  void dev.commitEdit("Colorise reset");
+  void dev.commitEdit("Colorise reset", { detail: "All settings" });
 }
 
 export function activate(host: SafelightAPI): void {

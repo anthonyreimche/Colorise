@@ -75,6 +75,10 @@ function fieldLabel(before: Params, after: Params): string {
   return changed.length === 1 ? changed[0] : "colour";
 }
 
+/** The three channels as the field shows them, for a step that moved several. */
+const colourDetail = (q: Params): string =>
+  `Hue ${Math.round(q.hue * 360)}° · Saturation ${Math.round(q.saturation * 100)}% · Lightness ${Math.round(q.lightness)}%`;
+
 /** The view as the module receives it: this stage's opacity at 0. */
 const PICK_WITHOUT_STAGE = { paramBag: { [qualified("opacity")]: 0 } };
 
@@ -99,7 +103,7 @@ export function ColorisePanel() {
   // scope holds now rather than this render's snapshot.
   const live = (): Params => readParams(scope.getParams());
   const apply = (next: Params) => scope.setParams(bagPatch(next));
-  const commit = (what: string) => scope.commit(`Colorise ${what}`);
+  const commit = (what: string, detail?: string) => scope.commit(`Colorise ${what}`, detail === undefined ? undefined : { detail });
 
   const slider = (
     label: string,
@@ -166,7 +170,9 @@ export function ColorisePanel() {
     onCommit: () => {
       const start = fieldStart.current;
       fieldStart.current = null;
-      if (start) commit(fieldLabel(start, live()));
+      if (!start) return;
+      const end = live();
+      commit(fieldLabel(start, end), changedChannels(start, end).length > 1 ? colourDetail(end) : undefined);
     },
   });
 

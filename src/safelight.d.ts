@@ -30,7 +30,7 @@ export interface DevelopStoreState {
    *  stage wrote and come back from sidecar JSON: a runtime boundary. */
   paramBag: Record<string, unknown>;
   setDynParams(patch: Record<string, unknown>): void;
-  commitEdit(label: string): Promise<void>;
+  commitEdit(label: string, options?: { detail?: string }): Promise<void>;
 }
 
 export type GlslType = "float" | "int" | "bool" | "vec2" | "vec3" | "vec4" | "sampler2D";
@@ -120,7 +120,7 @@ export interface ParamScope {
   /** The stored values by qualified key, without defaults. */
   getParams(): Readonly<Record<string, unknown>>;
   setParams(patch: Record<string, unknown>): void;
-  commit(label: string): void;
+  commit(label: string, options?: { detail?: string }): void;
 }
 
 /** The core Develop slider (src/ui/components/Slider.tsx). */
