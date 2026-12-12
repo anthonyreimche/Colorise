@@ -1,0 +1,12 @@
+{
+  "Colorise": "著色",
+  "Snap typed and picked colours to the slider steps": "將輸入和擷取的顏色對齊到滑桿級距",
+  "On, a hex or an eyedropper pick sets whole Hue, Saturation and Lightness steps, so the sliders read exactly what renders and the hex may shift slightly. Off, the colour stays exactly as typed or picked.": "開啟時，十六進位值或滴管擷取會落在色相、飽和度和亮度的整數級距上，滑桿讀數與算繪結果完全一致，十六進位值可能略有偏移。關閉時，顏色與輸入或擷取時完全相同。",
+  "Colour": "顏色",
+  "The tint; the eyedropper takes it from the photo": "著色顏色；滴管可從相片中擷取",
+  "Hue": "色相",
+  "Saturation": "飽和度",
+  "Lightness": "亮度",
+  "Source mix": "原圖混合",
+  "Opacity": "不透明度"
+}

@@ -106,10 +106,10 @@ function S(t) {
 	}
 	return h(n);
 }
-var C = () => x(e), w = "snapColourField", T = {
+var ee = () => x(e), C = "snapColourField", w = {
 	title: _,
 	fields: [{
-		key: w,
+		key: C,
 		label: "Snap typed and picked colours to the slider steps",
 		hint: "On, a hex or an eyedropper pick sets whole Hue, Saturation and Lightness steps, so the sliders read exactly what renders and the hex may shift slightly. Off, the colour stays exactly as typed or picked.",
 		type: "boolean",
@@ -121,13 +121,13 @@ var C = () => x(e), w = "snapColourField", T = {
 		"snap",
 		"colour field"
 	]
-}, E = null;
-function ee(e) {
-	E = e;
+}, T = null;
+function E(e) {
+	T = e;
 }
 function D() {
-	if (!E) throw Error("[colorise] api() called before activate()");
-	return E;
+	if (!T) throw Error("[colorise] api() called before activate()");
+	return T;
 }
 function O(e, t, ...n) {
 	return D().react.createElement(e, t, ...n);
@@ -221,92 +221,92 @@ function P(e) {
 	let t = Math.round(e) || 0;
 	return t >= 0 && t <= 360 ? t : t - 360 * Math.floor(t / 360);
 }
-var F = [
+var te = [
 	"hue",
 	"saturation",
 	"lightness"
-], I = (e, t) => F.filter((n) => e[n] !== t[n]), L = (e) => j(e.hue * 360, e.saturation * 100, e.lightness).map((e) => Math.round(Math.min(1, Math.max(0, e)) * 255)).join(",");
-function R(e, t) {
-	let n = I(e, t);
+], F = (e, t) => te.filter((n) => e[n] !== t[n]), I = (e) => j(e.hue * 360, e.saturation * 100, e.lightness).map((e) => Math.round(Math.min(1, Math.max(0, e)) * 255)).join(",");
+function L(e, t) {
+	let n = F(e, t);
 	return n.length === 1 ? n[0] : "colour";
 }
-var z = (e) => `Hue ${Math.round(e.hue * 360)}° · Saturation ${Math.round(e.saturation * 100)}% · Lightness ${Math.round(e.lightness)}%`, B = { paramBag: { [b("opacity")]: 0 } };
-function V() {
-	let { Slider: e } = D().components, { ColourField: t, Stack: n } = D().ui, r = D().develop.useParamScope(), i = D().react.useRef(null), [a, o] = D().react.useState(null);
+var R = (e) => `Hue ${Math.round(e.hue * 360)}° · Saturation ${Math.round(e.saturation * 100)}% · Lightness ${Math.round(e.lightness)}%`, z = { paramBag: { [b("opacity")]: 0 } };
+function B() {
+	let { Slider: e } = D().components, { ColourField: t, Stack: n } = D().ui, r = D().develop.useParamScope(), i = D().i18n.useT(), a = D().react.useRef(null), [o, s] = D().react.useState(null);
 	D().react.useLayoutEffect(() => {
-		a && o(null);
-	}, [a]);
-	let s = S(r.getParams()), c = () => S(r.getParams()), l = (e) => r.setParams(x(e)), u = (e, t) => r.commit(`Colorise ${e}`, t === void 0 ? void 0 : { detail: t }), d = (t, n, r, i, a, o, s) => O(e, {
+		o && s(null);
+	}, [o]);
+	let c = S(r.getParams()), l = () => S(r.getParams()), u = (e) => r.setParams(x(e)), d = (e, t) => r.commit(`Colorise ${e}`, t === void 0 ? void 0 : { detail: t }), f = (t, n, r, a, o, s, c) => O(e, {
 		key: t,
-		label: t,
+		label: i(t),
 		value: Math.round(n),
 		min: 0,
 		max: r,
 		step: 1,
-		defaultValue: i,
-		trackBackground: s,
-		onChange: (e) => l(o(c(), a(e))),
-		onCommit: () => u(t.toLowerCase())
-	}), f = N(100), { gradients: p } = D().ui, m = d("Hue", s.hue * 360, 360, 0, P, (e, t) => ({
+		defaultValue: a,
+		trackBackground: c,
+		onChange: (e) => u(s(l(), o(e))),
+		onCommit: () => d(t.toLowerCase())
+	}), p = N(100), { gradients: m } = D().ui, h = f("Hue", c.hue * 360, 360, 0, P, (e, t) => ({
 		...e,
 		hue: t / 360
-	}), p.stops(k)), h = a ?? s, g = O(t, {
-		label: "Colour",
-		hue: h.hue * 360,
-		saturation: h.saturation * 100,
-		lightness: h.lightness,
+	}), m.stops(k)), g = o ?? c, _ = O(t, {
+		label: i("Colour"),
+		hue: g.hue * 360,
+		saturation: g.saturation * 100,
+		lightness: g.lightness,
 		toRgb: j,
-		fromRgb: (e) => M(e, c().hue * 360),
-		pick: B,
-		title: "The tint; the eyedropper takes it from the photo",
+		fromRgb: (e) => M(e, l().hue * 360),
+		pick: z,
+		title: i("The tint; the eyedropper takes it from the photo"),
 		onChange: ({ hue: e, saturation: t, lightness: n }) => {
-			let r = c(), a = D().settings.get(w, !1), s = {
+			let r = l(), i = D().settings.get(C, !1), o = {
 				...r,
 				hue: e / 360,
 				...t === void 0 ? {} : { saturation: t / 100 },
 				...n === void 0 ? {} : { lightness: n }
-			}, u = a ? {
-				...s,
-				hue: P(s.hue * 360) / 360,
-				saturation: f(s.saturation * 100) / 100,
-				lightness: f(s.lightness)
-			} : s;
-			L(u) === L(r) && L(s) !== L(r) && o(s), I(r, u).length !== 0 && (i.current ??= r, l(u));
+			}, c = i ? {
+				...o,
+				hue: P(o.hue * 360) / 360,
+				saturation: p(o.saturation * 100) / 100,
+				lightness: p(o.lightness)
+			} : o;
+			I(c) === I(r) && I(o) !== I(r) && s(o), F(r, c).length !== 0 && (a.current ??= r, u(c));
 		},
 		onCommit: () => {
-			let e = i.current;
-			if (i.current = null, !e) return;
-			let t = c();
-			u(R(e, t), I(e, t).length > 1 ? z(t) : void 0);
+			let e = a.current;
+			if (a.current = null, !e) return;
+			let t = l();
+			d(L(e, t), F(e, t).length > 1 ? R(t) : void 0);
 		}
 	});
 	return O(n, {
 		gap: 2,
 		style: r.maskId === null ? { padding: 12 } : void 0
-	}, g, m, d("Saturation", s.saturation * 100, 100, 50, f, (e, t) => ({
+	}, _, h, f("Saturation", c.saturation * 100, 100, 50, p, (e, t) => ({
 		...e,
 		saturation: t / 100
-	}), p.saturation(s.hue * 360, {
+	}), m.saturation(c.hue * 360, {
 		neutral: A,
 		stops: 2
-	})), d("Lightness", s.lightness, 100, 50, f, (e, t) => ({
+	})), f("Lightness", c.lightness, 100, 50, p, (e, t) => ({
 		...e,
 		lightness: t
-	})), d("Source mix", s.sourceMix, 100, 50, f, (e, t) => ({
+	})), f("Source mix", c.sourceMix, 100, 50, p, (e, t) => ({
 		...e,
 		sourceMix: t
-	})), d("Opacity", s.opacity, 100, 0, f, (e, t) => ({
+	})), f("Opacity", c.opacity, 100, 0, p, (e, t) => ({
 		...e,
 		opacity: t
 	})));
 }
 //#endregion
 //#region src/stage.ts
-function H(e) {
+function V(e) {
 	let t = e.toPrecision(10);
 	return t.includes("e") ? e.toFixed(12) : t;
 }
-function U(e) {
+function H(e) {
 	return `mat3(${[
 		0,
 		3,
@@ -317,9 +317,9 @@ function U(e) {
 		2,
 		5,
 		8
-	].map((t) => H(e[t])).join(", ")})`;
+	].map((t) => V(e[t])).join(", ")})`;
 }
-var W = H(f), G = H(m), K = H(p), q = `vec3(${c.map(H).join(", ")})`, J = `
+var U = V(f), W = V(m), G = V(p), K = `vec3(${c.map(V).join(", ")})`, q = `
 #if SL_PROCESS_VERSION >= 2
 vec3 czDecode(vec3 y) {
   vec3 a = abs(y);
@@ -331,23 +331,23 @@ vec3 czEncode(vec3 x) {
 }
 #endif
 float czF(float t) {
-  return t > ${W} ? pow(t, 1.0 / 3.0) : (${K} * t + 16.0) / 116.0;
+  return t > ${U} ? pow(t, 1.0 / 3.0) : (${G} * t + 16.0) / 116.0;
 }
 float czFInv(float f) {
-  return f > ${G} ? f * f * f : (116.0 * f - 16.0) / ${K};
+  return f > ${W} ? f * f * f : (116.0 * f - 16.0) / ${G};
 }
 vec3 czLab(vec3 rgb) {
-  const mat3 toXyz = ${U(l)};
-  vec3 r = (toXyz * rgb) / ${q};
+  const mat3 toXyz = ${H(l)};
+  vec3 r = (toXyz * rgb) / ${K};
   vec3 f = vec3(czF(r.x), czF(r.y), czF(r.z));
   return vec3(116.0 * f.y - 16.0, 500.0 * (f.x - f.y), 200.0 * (f.y - f.z));
 }
 vec3 czRgb(vec3 lab) {
-  const mat3 toRgb = ${U(d)};
+  const mat3 toRgb = ${H(d)};
   float fy = (lab.x + 16.0) / 116.0;
   float fx = lab.y / 500.0 + fy;
   float fz = fy - lab.z / 200.0;
-  return toRgb * (vec3(czFInv(fx), czFInv(fy), czFInv(fz)) * ${q});
+  return toRgb * (vec3(czFInv(fx), czFInv(fy), czFInv(fz)) * ${K});
 }
 float czHue2Rgb(float m1, float m2, float angle) {
   if (angle < 1.0) return m1 + (m2 - m1) * angle;
@@ -364,7 +364,7 @@ vec3 czHsl2Rgb(float h, float s, float l) {
     czHue2Rgb(m1, m2, angle),
     czHue2Rgb(m1, m2, angle > 2.0 ? angle - 2.0 : angle + 4.0));
 }
-`, Y = "\n{\n#if SL_PROCESS_VERSION >= 2\n  float amount = clamp(opacity, 0.0, 100.0);\n  if (amount > 0.0) {\n    vec3 lab = czLab(czDecode(c));\n    vec3 tint = czLab(czHsl2Rgb(hue - floor(hue), clamp(saturation, 0.0, 1.0), clamp(lightness, 0.0, 100.0) * 0.01));\n    float keep = clamp(sourceMix, 0.0, 100.0);\n    vec3 coloured = vec3(tint.x - keep * 0.5 + lab.x * keep * 0.01, tint.y, tint.z);\n    c = czEncode(czRgb(mix(lab, coloured, amount * 0.01)));\n  }\n#else\n  if (opacity > 0.0) {\n    vec3 lab = czLab(srgbToLinear(clamp(c, 0.0, 1.0)));\n    vec3 tint = czLab(czHsl2Rgb(hue, saturation, lightness * 0.01));\n    vec3 coloured = vec3(tint.x - sourceMix * 0.5 + lab.x * sourceMix * 0.01, tint.y, tint.z);\n    c = linearToSrgb(czRgb(mix(lab, coloured, opacity * 0.01)));\n  }\n#endif\n}\n", X = {
+`, J = "\n{\n#if SL_PROCESS_VERSION >= 2\n  float amount = clamp(opacity, 0.0, 100.0);\n  if (amount > 0.0) {\n    vec3 lab = czLab(czDecode(c));\n    vec3 tint = czLab(czHsl2Rgb(hue - floor(hue), clamp(saturation, 0.0, 1.0), clamp(lightness, 0.0, 100.0) * 0.01));\n    float keep = clamp(sourceMix, 0.0, 100.0);\n    vec3 coloured = vec3(tint.x - keep * 0.5 + lab.x * keep * 0.01, tint.y, tint.z);\n    c = czEncode(czRgb(mix(lab, coloured, amount * 0.01)));\n  }\n#else\n  if (opacity > 0.0) {\n    vec3 lab = czLab(srgbToLinear(clamp(c, 0.0, 1.0)));\n    vec3 tint = czLab(czHsl2Rgb(hue, saturation, lightness * 0.01));\n    vec3 coloured = vec3(tint.x - sourceMix * 0.5 + lab.x * sourceMix * 0.01, tint.y, tint.z);\n    c = linearToSrgb(czRgb(mix(lab, coloured, opacity * 0.01)));\n  }\n#endif\n}\n", Y = {
 	hue: {
 		min: 0,
 		max: 1,
@@ -390,13 +390,13 @@ vec3 czHsl2Rgb(float h, float s, float l) {
 		max: 100,
 		step: 1
 	}
-}, Z = {
+}, X = {
 	hue: "hue",
 	saturation: "saturation",
 	lightness: "lightness",
 	sourceMix: "source mix",
 	opacity: "opacity"
-}, Q = {
+}, Z = {
 	hue: {
 		scale: 360,
 		unit: "°",
@@ -419,13 +419,13 @@ vec3 czHsl2Rgb(float h, float s, float l) {
 		unit: "%",
 		decimals: 0
 	}
-}, te = y.map((t) => ({
+}, Q = y.map((t) => ({
 	key: t,
 	glslType: "float",
 	default: e[t],
-	range: X[t],
-	label: Z[t],
-	display: Q[t]
+	range: Y[t],
+	label: X[t],
+	display: Z[t]
 }));
 function ne() {
 	return {
@@ -433,9 +433,9 @@ function ne() {
 		name: _,
 		phase: "display-adjust",
 		space: { encoding: "perceptual" },
-		glsl: Y,
-		helpers: J,
-		uniforms: te,
+		glsl: J,
+		helpers: q,
+		uniforms: Q,
 		dormantWhen: { opacity: 0 },
 		presetScope: "global",
 		mask: { maskable: !0 },
@@ -451,13 +451,13 @@ function ne() {
 var re = `${g}.panel`, $ = null;
 function ie() {
 	let e = D().stores.useDevelopStore.getState();
-	e.setDynParams(C()), e.commitEdit("Colorise reset", { detail: "All settings" });
+	e.setDynParams(ee()), e.commitEdit("Colorise reset", { detail: "All settings" });
 }
 function ae(e) {
-	ee(e), $ = e, e.registerProcessingStage(ne()), e.registerPanel({
+	E(e), $ = e, e.registerProcessingStage(ne()), e.registerPanel({
 		id: re,
 		title: _,
-		component: V,
+		component: B,
 		defaultDock: {
 			module: "develop",
 			direction: "right",
@@ -467,10 +467,10 @@ function ae(e) {
 		modules: ["develop"],
 		onReset: ie,
 		mask: {
-			component: V,
+			component: B,
 			owns: y.map(b)
 		}
-	}), e.registerSettings(T);
+	}), e.registerSettings(w);
 }
 function oe() {
 	let e = $;

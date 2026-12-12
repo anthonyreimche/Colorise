@@ -1,0 +1,12 @@
+{
+  "Colorise": "Coloriser",
+  "Snap typed and picked colours to the slider steps": "Aligner les couleurs saisies et prélevées sur les crans des curseurs",
+  "On, a hex or an eyedropper pick sets whole Hue, Saturation and Lightness steps, so the sliders read exactly what renders and the hex may shift slightly. Off, the colour stays exactly as typed or picked.": "Activé, une valeur hexadécimale ou un prélèvement à la pipette donne des crans entiers de Teinte, Saturation et Luminosité : les curseurs indiquent exactement le rendu, et la valeur hexadécimale peut changer légèrement. Désactivé, la couleur reste exactement telle que saisie ou prélevée.",
+  "Colour": "Couleur",
+  "The tint; the eyedropper takes it from the photo": "La couleur appliquée ; la pipette la prélève dans la photo",
+  "Hue": "Teinte",
+  "Saturation": "Saturation",
+  "Lightness": "Luminosité",
+  "Source mix": "Mélange de la source",
+  "Opacity": "Opacité"
+}

@@ -139,8 +139,9 @@ describe("colorise stage", () => {
     expect(forVersion(stage.helpers ?? "", 1)).not.toMatch(/\bcz(Decode|Encode)\b/);
   });
 
-  it("needs Safelight 3.2.10, for the colour field (3.2.0 first defined SL_PROCESS_VERSION)", () => {
-    expect(manifest.minAppVersion).toBe("3.2.10");
+  it("needs Safelight 3.2.10 or newer, for the colour field (3.2.0 first defined SL_PROCESS_VERSION)", () => {
+    const [major, minor, patch] = manifest.minAppVersion.split(".").map(Number);
+    expect(major * 1e6 + minor * 1e3 + patch).toBeGreaterThanOrEqual(3_002_010);
   });
 
   it("gives version 3 the version 2 path, one directive per line", () => {

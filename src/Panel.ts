@@ -86,6 +86,7 @@ export function ColorisePanel() {
   const { Slider } = api().components;
   const { ColourField, Stack } = api().ui;
   const scope = api().develop.useParamScope();
+  const t = api().i18n.useT();
   // The params as the field's current gesture found them, for its label.
   const fieldStart = api().react.useRef<Params | null>(null);
   // Core's hex box keeps its typed text until the colour the field draws
@@ -116,7 +117,7 @@ export function ColorisePanel() {
   ) =>
     h(Slider, {
       key: label,
-      label,
+      label: t(label),
       value: Math.round(value),
       min: 0,
       max,
@@ -124,6 +125,7 @@ export function ColorisePanel() {
       defaultValue,
       trackBackground,
       onChange: (v: number) => apply(update(live(), snap(v))),
+      // Undo's step names are stored with the edit, so they stay English.
       onCommit: () => commit(label.toLowerCase()),
     });
 
@@ -133,14 +135,14 @@ export function ColorisePanel() {
   const drawnAs = asked ?? p;
   // Unrounded, so a typed hex shows as typed unless Preferences snaps it.
   const colour = h(ColourField, {
-    label: "Colour",
+    label: t("Colour"),
     hue: drawnAs.hue * 360,
     saturation: drawnAs.saturation * 100,
     lightness: drawnAs.lightness,
     toRgb: tintToRgb,
     fromRgb: (rgb: Rgb) => tintFromRgb(rgb, live().hue * 360),
     pick: PICK_WITHOUT_STAGE,
-    title: "The tint; the eyedropper takes it from the photo",
+    title: t("The tint; the eyedropper takes it from the photo"),
     onChange: ({ hue: hueDeg, saturation: sat, lightness: light }) => {
       const current = live();
       // Read at each change rather than per render: Preferences can flip it

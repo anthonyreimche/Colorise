@@ -1,7 +1,7 @@
 {
   "id": "colorise",
   "name": "Colorise",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "Lay a solid colour over the photo in Lab, with the photo's own lightness mixed back in, at any opacity; pick the hue from the image.",
   "author": "Anthony Reimche",
   "main": "dist/index.js",
@@ -9,5 +9,8 @@
   "categories": ["Develop", "Color"],
   "keywords": ["colorize", "colorise", "tint", "toning", "duotone", "sepia", "lab", "creative"],
   "repository": "anthonyreimche/Colorise",
-  "minAppVersion": "3.2.10"
+  "minAppVersion": "3.2.11",
+  "languages": {
+    "available": ["fr", "de", "zh-Hans", "zh-Hant"]
+  }
 }

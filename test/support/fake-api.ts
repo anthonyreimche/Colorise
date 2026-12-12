@@ -140,9 +140,23 @@ export interface Rig {
   /** Puts what renders from here on inside a mask holding `bag`, as the core's
    *  Masking panel does; returns the mask's store. */
   inMask(bag?: Record<string, unknown>): StoreApi<{ bag: Record<string, unknown> }>;
+  /** Every key the extension asked api.i18n for, in any language. */
+  asked: Set<string>;
 }
 
-export function fakeApi(bag: Record<string, unknown> = {}): Rig {
+/** Fills `{name}` placeholders the way core does; plural forms aren't needed here. */
+const fill = (text: string, values?: Readonly<Record<string, string | number>>): string =>
+  text.replace(/\{(\w+)\}/g, (token, name: string) => (values?.[name] === undefined ? token : String(values[name])));
+
+export function fakeApi(
+  bag: Record<string, unknown> = {},
+  { language = "en", messages = {} as Record<string, string> } = {},
+): Rig {
+  const asked = new Set<string>();
+  const t = (key: string, values?: Readonly<Record<string, string | number>>): string => {
+    asked.add(key);
+    return fill(messages[key] ?? key, values);
+  };
   const commits: string[] = [];
   const details: (string | undefined)[] = [];
   const stages: ProcessingStageContribution[] = [];
@@ -195,6 +209,13 @@ export function fakeApi(bag: Record<string, unknown> = {}): Rig {
       get: <T,>(key: string, fallback: T): T => (settings.has(key) ? (settings.get(key) as T) : fallback),
       set: (key, value) => void settings.set(key, value),
     },
+    i18n: {
+      t,
+      useT: () => t,
+      language: () => language,
+      useLanguage: () => language,
+      onChange: () => () => {},
+    },
     components: { Slider },
     ui,
     stores: {
@@ -218,5 +239,5 @@ export function fakeApi(bag: Record<string, unknown> = {}): Rig {
     mask = create<{ bag: Record<string, unknown> }>()(() => ({ bag }));
     return mask;
   };
-  return { api, develop, commits, details, stages, panels, unregisteredStages, settingsSections, settings, fields, sliders, inMask };
+  return { api, develop, commits, details, stages, panels, unregisteredStages, settingsSections, settings, fields, sliders, inMask, asked };
 }
